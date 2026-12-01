@@ -45,3 +45,9 @@ datos = yf.download(tickers, start=fecha_inicio, end=fecha_fin, auto_adjust=Fals
 if datos.empty:
     st.warning('No hay fechas con precios disponibles')
     st.stop()
+
+precios = datos['Close'][tickers].dropna()
+if precios.empty:
+    st.warning('No hay fechas con precios disponibles')
+    st.stop()
+    
