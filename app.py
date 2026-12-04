@@ -78,3 +78,63 @@ st.line_chart(precios)
 
 # Cada activo comienza en 1 para poder medir cuánto vale la inversión inicial.
 precios_relativos = precios / precios.iloc[0]
+
+# 3. Crear la cartera del usuario.
+carteras = [np.array(pesos_usuario) / total]
+for  i in range(cantidad_simulaciones):
+    pesos = np.random.random(len(tickers))
+    carteras.append(pesos/pesos.sum())
+
+# 4. calculo volatilidad carteras
+resultados = []
+for pesos in carteras:
+    valor = (precios_relativos * pesos).sum(axis=1)
+    retornos = valor.pct_change().dropna()
+
+    retorno_anual = retornos.mean() * 252 *100
+    volatilidad_anual = retornos.std() * np.sqrt(252) *100
+    resultados.append([retorno_anual, volatilidad_anual]) 
+
+comparacion = pd.DataFrame(resultados, columns=["Retorno promedio anualizado", "Volatilidad anualizada"])
+comparacion["cartera"] = 'Aleatoria'
+comparacion.loc[0, "cartera"] = "Tu cartera"
+
+# Identificar cartera con mayor ratio riesgo retorno
+con_volatilidad = comparacion[comparacion["Volatilidad anualizada"] > 0]
+ratios = con_volatilidad["Retorno promedio anualizado"] / con_volatilidad["Volatilidad anualizada"]
+
+comparacion['Optima'] = False
+if not ratios.empty:
+    indice_optima = ratios.idxmax()
+    comparacion.loc[indice_optima, 'Optima'] = True
+
+st.subheader("Retornos y volatilidad de las carteras")
+grafico = alt.Chart(comparacion).encode(
+    x = 'Volatilidad anualizada',
+    y = 'Retorno promedio anualizado',
+    tooltip = ['cartera', 'Retorno promedio anualizado', 'Volatilidad anualizada'], 
+)
+
+# grafico de simulaciones
+simuladas = grafico.transform_filter(alt.datum.cartera == 'Aleatoria').mark_point(
+    shape='diamond', filled=True,
+    color = '#60a5fa', size=45, opacity=0.35,
+)
+
+rombo = grafico.mark_point(shape='diamond', filled=True, size=240, opacity=1.0)
+tu_cartera = rombo.transform_filter(alt.datum.cartera == 'Tu cartera').encode(
+    color=alt.value('#f97316'),
+)
+
+optima = rombo.transform_filter(alt.datum['Optima'] == True).encode(
+    color=alt.value('#22c55e'),
+)
+
+st.altair_chart(simuladas + tu_cartera + optima)
+
+st.subheader("Composición de la cartera óptima")
+composicion = pd.DataFrame({
+    "Activo": tickers,
+    "Peso Inicial (%)": carteras[indice_optima] * 100
+})
+st.dataframe(composicion.round(2), hide_index=True)
