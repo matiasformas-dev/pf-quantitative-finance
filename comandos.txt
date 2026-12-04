@@ -11,6 +11,9 @@ source .venv/bin/activate
 #instalar librerias desde archivo requirement
 pip3 install -r requirements.txt
 
+# ejecutar la aplicacion
+streamlit run app.py
+
 # =======
 # Comandos de Git
 # ======
